@@ -18,7 +18,7 @@ Flows demonstrated:
 - Fetching pending out-of-band operations
 - Reading local data, `MetaData` (SDK version, facet ID, signing certificate) and device capabilities (FIDO UAF attestation support)
 
-Paradigm: classic MVVM (Fragments + Jetpack `ViewModel`) using the SDK's **callback-style builder API** (`.onSuccess { }` / `.onError { }` / `.execute()`), wired up with Dagger Hilt. A few internal helpers wrap callbacks in `suspendCancellableCoroutine`. For an example that is built around Kotlin Coroutines, see the [Coroutines variant](https://github.com/nevissecurity/nevis-mobile-authentication-sdk-example-app-android-coroutines).
+Paradigm: classic MVVM (Fragments + Jetpack `ViewModel`) using the SDK's **callback-style builder API** (`.onSuccess { }` / `.onError { }` / `.execute()`), wired up with Dagger Hilt. ViewModels publish view state to their Fragments through `LiveData`. A few internal helpers wrap callbacks in `suspendCancellableCoroutine`. For an example that is built around Kotlin Coroutines, see the [Coroutines variant](https://github.com/nevissecurity/nevis-mobile-authentication-sdk-example-app-android-coroutines).
 
 The example covers only part of the SDK. For features that are not shown here, use the documentation at https://docs.nevis.net/mobilesdk. Don't infer SDK behavior from memory.
 
@@ -125,6 +125,7 @@ Navigation lives in `app/src/main/res/navigation/navigation_graph.xml` (Jetpack 
   - PIN/password change: `HomeViewModel`, `SelectAccountViewModel`
   - out-of-band decoding: `OutOfBandViewModel.decodeOutOfBandPayload`; pending operations: `HomeViewModel.fetchPendingOperations`
 - **SDK interaction callbacks** (`domain/interaction/`) never show UI themselves. They receive the SDK context and handler, then call `NavigationDispatcher.requestNavigation(...)` with a parameter object that carries the **SDK handler** (for example `PinNavigationParameter(pinEnrollmentHandler = handler)`). The target screen's ViewModel completes the handler, for example `CredentialViewModel.confirm` → `handler.pin(...)`, `SelectAuthenticatorViewModel` → `handler.aaid(...)`.
+- **View state** goes through `LiveData`: a ViewModel calls `BaseViewModel.requestViewUpdate(ViewData)`, and `BaseFragment` observes `viewData` with the view lifecycle and calls `updateView(...)`. A `ViewData` object is the full state of a screen, so the latest one is delivered again when the view is recreated. Don't use it for one-off events; those go through the `NavigationDispatcher`.
 - **Two `AuthenticatorSelector` instances** are provided, distinguished by `@Named` (`REGISTRATION_AUTHENTICATOR_SELECTOR` / `AUTHENTICATION_AUTHENTICATOR_SELECTOR`). They filter differently through `AuthenticatorValidator`.
 - **Errors**: `OnErrorImpl` → `ErrorHandler` chain → `ErrorFragment`. Cancellations are handled separately (`CancelErrorHandlerImpl`). Screens that run an operation extend `CancellableOperationViewModel`, so the back button cancels the pending SDK handler.
 

@@ -177,6 +177,8 @@ Dependency Injection framework [Dagger Hilt](https://dagger.dev/hilt/) is used t
 
 As this is the suggested and supported application architecture, [MVVM](https://developer.android.com/topic/architecture) is used. Each view is implemented as a `androidx.fragment.app.Fragment` and each view has a `androidx.lifecycle.ViewModel` implementation if necessary.
 
+The view models publish the state of their views as `androidx.lifecycle.LiveData` that the views observe using the lifecycle of their view (see `BaseViewModel` and `BaseFragment`).
+
 ### Kotlin
 
 The application is written in [Kotlin](https://developer.android.com/kotlin).

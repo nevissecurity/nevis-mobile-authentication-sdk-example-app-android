@@ -1,7 +1,7 @@
 /*
  * Nevis Mobile Authentication SDK Example App
  *
- * Copyright © 2023. Nevis Security AG. All rights reserved.
+ * Copyright © 2023-2026. Nevis Security AG. All rights reserved.
  */
 
 package ch.nevis.exampleapp.ui.main
@@ -34,9 +34,9 @@ class LogRecyclerViewAdapter(private val context: Context) : RecyclerView.Adapte
     private val layoutInflater: LayoutInflater = LayoutInflater.from(context)
 
     /**
-     * An [ArrayList] that holds log items that will be rendered by this adapter.
+     * The list of log items those are rendered by this adapter.
      */
-    private var log = ArrayList<LogItem>()
+    private var log: List<LogItem> = emptyList()
 
     /**
      * A [SimpleDateFormat] instance that is used for formatting timestamp of log items.
@@ -48,12 +48,13 @@ class LogRecyclerViewAdapter(private val context: Context) : RecyclerView.Adapte
     //region Public Interface
 
     /**
-     * Adds a new log item to currently rendered log item list.
+     * Replaces the currently rendered log item list.
      *
-     * @param logItem The new [LogItem] object.
+     * @param logItems The new list of [LogItem] objects to be rendered.
      */
-    fun addLogItem(logItem: LogItem) {
-        log.add(logItem)
+    @SuppressLint("NotifyDataSetChanged")
+    fun setLogItems(logItems: List<LogItem>) {
+        log = logItems
         notifyDataSetChanged()
     }
     //endregion

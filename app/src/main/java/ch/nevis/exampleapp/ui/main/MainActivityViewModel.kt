@@ -1,22 +1,19 @@
 /*
  * Nevis Mobile Authentication SDK Example App
  *
- * Copyright © 2023. Nevis Security AG. All rights reserved.
+ * Copyright © 2023-2026. Nevis Security AG. All rights reserved.
  */
 
 package ch.nevis.exampleapp.ui.main
 
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import ch.nevis.exampleapp.domain.log.LogItem
 import ch.nevis.exampleapp.domain.log.SdkLogReceiver
 import ch.nevis.exampleapp.domain.log.SdkLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.launch
 
 /**
  * View model implementation of Main activity.
@@ -28,26 +25,36 @@ import kotlinx.coroutines.launch
 class MainActivityViewModel @Inject constructor(private val sdkLogger: SdkLogger) :
     ViewModel(),
     SdkLogReceiver {
-    //region Initialization
-
-    init {
-        // At initialization time we add this view model to the [SDKLogger] as a log receiver.
-        sdkLogger.addLogReceiver(this)
-    }
-    //endregion
-
     //region Properties
 
     /**
-     * Internal [Channel] used to buffer and deliver [LogItem] events to observers.
+     * The [LogItem] objects received so far, in the order they were logged. A new log item may be received
+     * on any thread, hence this list must be accessed only in a block synchronized on the list itself.
      */
-    private val _log = Channel<LogItem>(Channel.BUFFERED)
+    private val logItems = ArrayList<LogItem>()
 
     /**
-     * Hot [Flow] of [LogItem]s representing log events emitted by the application.
-     * Each collected value is a new log event.
+     * Private, mutable backing property of the public [LiveData] property.
      */
-    val log: Flow<LogItem> = _log.receiveAsFlow()
+    private val _log = MutableLiveData<List<LogItem>>()
+
+    /**
+     * The [LiveData] object that holds the SDK event log, that is the list of all [LogItem] objects received so
+     * far in the order they were logged. The observers are notified with the whole, updated list each time a
+     * new log event is received. The log events received while the observer is not active (e.g.: the application
+     * is in the background) are kept, and they are part of the list that is delivered when the observer becomes
+     * active again.
+     */
+    val log: LiveData<List<LogItem>> get() = _log
+    //endregion
+
+    //region Initialization
+
+    init {
+        // At initialization time we add this view model to the [SDKLogger] as a log receiver. It must be done
+        // after the initialization of the properties above, as a log item may be received right after this call.
+        sdkLogger.addLogReceiver(this)
+    }
     //endregion
 
     //region ViewModel
@@ -56,16 +63,15 @@ class MainActivityViewModel @Inject constructor(private val sdkLogger: SdkLogger
 
         // Removing this view model from log receivers of the [SDKLogger].
         sdkLogger.removeLogReceiver(this)
-
-        // Close the channel of [LogItem] events.
-        _log.close()
     }
     //endregion
 
     //region LogReceiver
     override fun newLogItem(logItem: LogItem) {
-        viewModelScope.launch {
-            _log.send(logItem)
+        synchronized(logItems) {
+            logItems.add(logItem)
+            // A copy of the list is posted, so the observers never see a list that is being modified.
+            _log.postValue(logItems.toList())
         }
     }
     //endregion

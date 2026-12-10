@@ -1,7 +1,7 @@
 /*
  * Nevis Mobile Authentication SDK Example App
  *
- * Copyright © 2023. Nevis Security AG. All rights reserved.
+ * Copyright © 2023-2026. Nevis Security AG. All rights reserved.
  */
 
 package ch.nevis.exampleapp.ui.base
@@ -29,12 +29,13 @@ import javax.inject.Inject
  * the [NavigationDispatcher].
  * - _View updates_: All implementation of this class must provide a view model instance that is a
  * subclass of [BaseViewModel]. [BaseViewModel] provides an [androidx.lifecycle.LiveData] property called
- * `viewData`. [ch.nevis.exampleapp.ui.base.BaseFragment] starts observing this property in
- * [androidx.fragment.app.Fragment.onResume] method and stops observing it in
- * [androidx.fragment.app.Fragment.onPause]. This way the view models can indicate to the views that
- * the view data was changed and the view must be updated. Once a [ViewData] is posted by the view model
- * the [BaseFragment.updateView] method is called and the view may run the necessary code that updates
- * the view.
+ * `viewData` that holds the current state of the view. [ch.nevis.exampleapp.ui.base.BaseFragment] starts
+ * observing this property in [androidx.fragment.app.Fragment.onViewCreated] method using the lifecycle of
+ * its view, so the observer is active while the view is at least started, and it is removed automatically
+ * when the view is destroyed. This way the view models can indicate to the views that the view data was
+ * changed and the view must be updated. Once a [ViewData] is posted by the view model the
+ * [BaseFragment.updateView] method is called and the view may run the necessary code that updates the view.
+ * The latest [ViewData] is delivered again when the view is recreated, e.g.: after navigating back to it.
  *
  * @constructor Creates a new instance.
  */
@@ -72,11 +73,12 @@ abstract class BaseFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // Update the view immediately with the current view data if available.
-        viewModel.viewData.value?.let {
-            updateView(it)
-        }
-        // Observe the view data to update the view when the view model posts a new view data.
+        // Observe the view data to update the view when the view model posts a new view data. The observer is
+        // bound to the lifecycle of the view, so there is no need to remove it manually:
+        // - it is notified only while the view is at least started,
+        // - it receives the latest view data as soon as it becomes active, e.g.: when the view is started again
+        //   or when it is recreated after navigating back to it,
+        // - it is removed automatically when the view is destroyed.
         viewModel.viewData.observe(viewLifecycleOwner) {
             updateView(it)
         }
@@ -94,7 +96,6 @@ abstract class BaseFragment : Fragment() {
     override fun onPause() {
         super.onPause()
         navigationDispatcher.unsubscribe(viewLifecycleOwner)
-        viewModel.viewData.removeObservers(viewLifecycleOwner)
     }
     //endregion
 

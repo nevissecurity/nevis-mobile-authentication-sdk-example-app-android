@@ -21,7 +21,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -30,7 +29,6 @@ import ch.nevis.exampleapp.databinding.ActivityMainBinding
 import ch.nevis.exampleapp.ui.util.navigateToHome
 import com.google.android.material.color.MaterialColors
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 
 /**
  * The main, start activity of the application. When the application starts this activity will be created and started.
@@ -104,6 +102,20 @@ class MainActivity : AppCompatActivity() {
             }
             applyBottomInset()
         }
+
+        // Initializing the recycler view that shows the SDK event log and its adapter.
+        logRecyclerViewAdapter = LogRecyclerViewAdapter(this)
+        binding.logRecyclerView.adapter = logRecyclerViewAdapter
+        binding.logRecyclerView.layoutManager = LinearLayoutManager(this)
+
+        // Observing the SDK event log. The observer is bound to the lifecycle of the activity: it is notified only
+        // while the activity is at least started. The log items received while the activity is stopped are kept by
+        // the view model and they are shown as soon as the activity is started again.
+        viewModel.log.observe(this) { logItems ->
+            // Rendering the updated log and scrolling to the latest LogItem.
+            logRecyclerViewAdapter.setLogItems(logItems)
+            binding.logRecyclerView.smoothScrollToPosition(logRecyclerViewAdapter.itemCount - 1)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -118,20 +130,6 @@ class MainActivity : AppCompatActivity() {
 
         // Processing intent, the application may receive registration or authentication deeplinks here.
         processIntent(intent)
-
-        // Initializing the recycler view that shows the SDK event log and its adapter.
-        logRecyclerViewAdapter = LogRecyclerViewAdapter(this)
-        binding.logRecyclerView.adapter = logRecyclerViewAdapter
-        binding.logRecyclerView.layoutManager = LinearLayoutManager(this)
-
-        // Observing log Flow.
-        lifecycleScope.launch {
-            viewModel.log.collect {
-                // Adding the new LogItem to the recycler view adapter.
-                logRecyclerViewAdapter.addLogItem(it)
-                binding.logRecyclerView.smoothScrollToPosition(logRecyclerViewAdapter.itemCount - 1)
-            }
-        }
     }
     //endregion
 
