@@ -177,7 +177,7 @@ Dependency Injection framework [Dagger Hilt](https://dagger.dev/hilt/) is used t
 
 As this is the suggested and supported application architecture, [MVVM](https://developer.android.com/topic/architecture) is used. Each view is implemented as a `androidx.fragment.app.Fragment` and each view has a `androidx.lifecycle.ViewModel` implementation if necessary.
 
-The view models publish the state of their views as `androidx.lifecycle.LiveData` that the views observe using the lifecycle of their view (see `BaseViewModel` and `BaseFragment`).
+The view models publish the state of their views as `androidx.lifecycle.LiveData` that the views observe using the lifecycle of their view (see `BaseViewModel` and `BaseFragment`). Navigation requests are one-off events, so they are not sent via `LiveData`: the `NavigationDispatcher` queues them and dispatches each of them exactly once to the currently visible view.
 
 ### Kotlin
 

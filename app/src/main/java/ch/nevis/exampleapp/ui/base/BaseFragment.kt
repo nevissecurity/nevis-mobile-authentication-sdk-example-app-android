@@ -26,7 +26,8 @@ import javax.inject.Inject
  * (that is injected as a singleton by Dagger Hilt) in the [androidx.fragment.app.Fragment.onResume]
  * method and unsubscribes in [androidx.fragment.app.Fragment.onPause] method and handles the navigation
  * requests. This way it is ensured only one, the currently visible view is subscribed to
- * the [NavigationDispatcher].
+ * the [NavigationDispatcher]. Navigation requests made while no view is subscribed are kept by the
+ * [NavigationDispatcher] and handled by the next view that subscribes.
  * - _View updates_: All implementation of this class must provide a view model instance that is a
  * subclass of [BaseViewModel]. [BaseViewModel] provides an [androidx.lifecycle.LiveData] property called
  * `viewData` that holds the current state of the view. [ch.nevis.exampleapp.ui.base.BaseFragment] starts
