@@ -96,6 +96,12 @@ class MainActivity : AppCompatActivity() {
             if (binding.logRecyclerView.isGone) {
                 binding.logRecyclerView.visibility = View.VISIBLE
                 binding.logToggleButton.text = getString(R.string.main_hide_log)
+
+                // The log may have changed while it was hidden, so the latest LogItem is shown when it becomes visible.
+                val itemCount = logRecyclerViewAdapter.itemCount
+                if (itemCount > 0) {
+                    binding.logRecyclerView.scrollToPosition(itemCount - 1)
+                }
             } else {
                 binding.logRecyclerView.visibility = View.GONE
                 binding.logToggleButton.text = getString(R.string.main_show_log)
@@ -109,12 +115,17 @@ class MainActivity : AppCompatActivity() {
         binding.logRecyclerView.layoutManager = LinearLayoutManager(this)
 
         // Observing the SDK event log. The observer is bound to the lifecycle of the activity: it is notified only
-        // while the activity is at least started. The log items received while the activity is stopped are kept by
-        // the view model and they are shown as soon as the activity is started again.
-        viewModel.log.observe(this) { logItems ->
-            // Rendering the updated log and scrolling to the latest LogItem.
-            logRecyclerViewAdapter.setLogItems(logItems)
-            binding.logRecyclerView.smoothScrollToPosition(logRecyclerViewAdapter.itemCount - 1)
+        // while the activity is at least started. The observer always receives the whole log, so the messages logged
+        // while the activity is stopped are shown as soon as the activity is started again.
+        viewModel.logItems.observe(this) { logItems ->
+            // Rendering the updated log. The adapter calculates the difference between the previous and the new list
+            // on a background thread, so scrolling to the latest LogItem has to wait until the new list is committed.
+            logRecyclerViewAdapter.submitList(logItems) {
+                val itemCount = logRecyclerViewAdapter.itemCount
+                if (itemCount > 0) {
+                    binding.logRecyclerView.smoothScrollToPosition(itemCount - 1)
+                }
+            }
         }
     }
 
