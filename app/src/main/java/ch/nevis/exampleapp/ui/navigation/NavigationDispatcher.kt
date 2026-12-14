@@ -1,11 +1,12 @@
 /*
  * Nevis Mobile Authentication SDK Example App
  *
- * Copyright © 2023. Nevis Security AG. All rights reserved.
+ * Copyright © 2023-2026. Nevis Security AG. All rights reserved.
  */
 
 package ch.nevis.exampleapp.ui.navigation
 
+import androidx.annotation.MainThread
 import androidx.lifecycle.LifecycleOwner
 import androidx.navigation.NavDirections
 
@@ -25,25 +26,35 @@ import androidx.navigation.NavDirections
  * singleton by Dagger Hilt, each view implements the [ch.nevis.exampleapp.ui.base.BaseFragment] and the
  * [ch.nevis.exampleapp.ui.base.BaseFragment] subscribes to [NavigationDispatcher] in the [androidx.fragment.app.Fragment.onResume]
  * method and unsubscribes in [androidx.fragment.app.Fragment.onPause] method.
+ *
+ * A navigation request is a one-off event: each requested [NavDirections] object is dispatched exactly once. The requests
+ * made while no [LifecycleOwner] is subscribed (e.g.: the application is in the background) are not lost, they are dispatched
+ * in the order they were requested as soon as a [LifecycleOwner] subscribes.
  */
 interface NavigationDispatcher {
     /**
-     * Subscribes for [NavDirections] objects dispatched by this [NavigationDispatcher].
+     * Subscribes for [NavDirections] objects dispatched by this [NavigationDispatcher]. The [NavDirections] objects
+     * requested while there was no subscriber are dispatched to the new subscriber immediately. Must be called from the
+     * main thread.
      *
      * @param viewLifecycleOwner The [LifecycleOwner] that subscribes for [NavDirections] objects.
      * @param block The lambda block that will be called with the [NavDirections] objects.
      */
+    @MainThread
     fun subscribe(viewLifecycleOwner: LifecycleOwner, block: (NavDirections) -> Unit)
 
     /**
-     * Unsubscribes from this [NavigationDispatcher] instance.
+     * Unsubscribes from this [NavigationDispatcher] instance. Must be called from the main thread.
      *
      * @param viewLifecycleOwner The [LifecycleOwner] that unsubscribes from this [NavigationDispatcher] instance.
      */
+    @MainThread
     fun unsubscribe(viewLifecycleOwner: LifecycleOwner)
 
     /**
-     * Request a navigation. The requested [NavDirections] will be dispatched to the subscribed [LifecycleOwner] instances.
+     * Request a navigation. The requested [NavDirections] will be dispatched to the subscribed [LifecycleOwner] instance,
+     * or to the next one that subscribes if there is no subscriber at the moment. Can be called from any thread, the
+     * [NavDirections] object is always dispatched on the main thread.
      *
      * @param navDirections The requested [NavDirections] object.
      */
